@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeStarts Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <style>
+        :root {
+            --bg: #000000;
+            --card: #121212;
+            --text: #ffffff;
+            --accent: #1d9bf0;
+            --shadow: 0 10px 30px rgba(0,0,0,0.5);
+            --danger: #ff4d4d;
+        }
+
+        [data-theme="light"] {
+            --bg: #f5f5f5;
+            --card: #ffffff;
+            --text: #000000;
+            --shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            transition: 0.3s ease;
+        }
+
+        .app { width: 100%; max-width: 400px; padding: 20px; text-align: center; }
+
+        .top-nav { display: flex; justify-content: space-between; margin-bottom: 30px; align-items: center; }
+        .nav-btn {
+            background: rgba(150, 150, 150, 0.1); border: none; color: var(--text);
+            width: 45px; height: 45px; border-radius: 12px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+
+        .profile-header { margin-bottom: 35px; }
+        .avatar-box {
+            width: 115px; height: 115px; margin: 0 auto 15px;
+            border-radius: 50%; overflow: hidden; border: 3px solid var(--card);
+            box-shadow: var(--shadow); background: #222;
+        }
+        .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .user-info { display: flex; align-items: center; justify-content: center; gap: 8px; flex-direction: row-reverse; }
+        .username { font-size: 22px; font-weight: 800; direction: ltr; }
+        .verify-icon { color: #1d9bf0; font-size: 19px; display: none; }
+
+        .links-list { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; width: 100%; }
+        .link-item {
+            background: #ffffff; color: #000000;
+            padding: 0 20px; border-radius: 15px;
+            display: flex; align-items: center; text-decoration: none;
+            font-weight: 700; transition: 0.3s;
+            box-shadow: var(--shadow); height: 55px;
+        }
+        .link-item i { font-size: 20px; margin-left: 15px; width: 25px; text-align: center; }
+        .link-text { flex: 1; text-align: right; font-size: 15px; }
+
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+            display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px;
+        }
+        .modal-content {
+            background: var(--card); width: 100%; max-width: 380px;
+            padding: 25px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.1);
+            max-height: 85vh; overflow-y: auto;
+        }
+        input, select {
+            width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px;
+            border: 1px solid #333; background: rgba(0,0,0,0.2); color: var(--text); box-sizing: border-box;
+            text-align: center;
+        }
+
+        .temp-links-list { margin: 15px 0; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; }
+        .temp-link-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #222; margin-bottom: 5px; padding: 8px; border-radius: 8px; font-size: 12px;
+        }
+
+        .action-btn {
+            background: var(--accent); color: #fff; border: none;
+            width: 100%; padding: 14px; border-radius: 14px; font-weight: bold;
+            cursor: pointer; margin-top: 10px; font-size: 15px;
+        }
+
+        #toast {
+            position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+            background: var(--accent); color: #fff; padding: 10px 25px;
+            border-radius: 50px; font-size: 14px; display: none; font-weight: bold; z-index: 9999;
+        }
+
+        .crop-area { width: 100%; height: 280px; background: #000; margin-bottom: 15px; }
+        .visitor-mode .admin-only { display: none !important; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div class="app" id="mainApp">
+        <div class="top-nav">
+            <button class="nav-btn" onclick="openShare()"><i class="fas fa-share-nodes"></i></button>
+            <div style="display: flex; gap: 10px;">
+                <button class="nav-btn" onclick="toggleTheme()"><i id="themeIcon" class="fas fa-sun"></i></button>
+                <button class="nav-btn admin-only" onclick="openModal('editModal')"><i class="fas fa-cog"></i></button>
+            </div>
+        </div>
+
+        <div class="profile-header">
+            <div class="avatar-box"><img id="pImg" src="https://api.dicebear.com/7.x/avataaars/svg?seed=72"></div>
+            <div class="user-info">
+                <span id="pUser" class="username">@72rxb</span>
+                <i id="pVerify" class="fas fa-check-circle verify-icon"></i>
+            </div>
+        </div>
+
+        <div id="linksContainer" class="links-list">
+            </div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin:0 0 15px 0">إعدادات الحساب</h3>
+            
+            <button class="action-btn" style="background:#333;" onclick="document.getElementById('fileIn').click()">تغيير الصورة الشخصية</button>
+            <input type="file" id="fileIn" hidden accept="image/*" onchange="startCropper(event)">
+            
+            <p style="font-size:12px; color:gray; margin:10px 0 0 0;">اليوزر (إنجليزية وأرقام فقط):</p>
+            <input type="text" id="userInput" placeholder="example_123" oninput="validateUsername(this)">
+            
+            <div style="display:flex; align-items:center; gap:10px; margin:15px 0; justify-content: center;">
+                <label style="font-size:14px">توثيق الحساب (العلامة الزرقاء):</label>
+                <input type="checkbox" id="verifyIn" style="width:auto">
+            </div>
+
+            <div style="border-top:1px solid #444; padding-top:15px;">
+                <p style="font-size:13px; margin-bottom:5px; font-weight:bold;">إضافة روابط التواصل:</p>
+                <select id="platIn">
+                    <option value="tiktok">تيك توك</option>
+                    <option value="instagram">انستقرام</option>
+                    <option value="facebook">فيسبوك</option>
+                    <option value="youtube">يوتيوب</option>
+                    <option value="x-twitter">إكس (تويتر)</option>
+                    <option value="link">رابط مخصص</option>
+                </select>
+                <input type="text" id="urlIn" placeholder="ضع الرابط هنا (https://...)">
+                <button class="action-btn" style="background:#28a745;" onclick="addLinkToList()">إضافة الرابط +</button>
+            </div>
+
+            <div id="tempLinks" class="temp-links-list"></div>
+            
+            <button class="action-btn" onclick="saveAll()">حفظ التغييرات</button>
+            <button onclick="closeModal('editModal')" style="background:none; border:none; color:gray; width:100%; margin-top:10px; cursor:pointer;">إلغاء</button>
+        </div>
+    </div>
+
+    <div id="cropModal" class="modal">
+        <div class="modal-content">
+            <div class="crop-area"><img id="cropImg"></div>
+            <button class="action-btn" onclick="finishCrop()">قص واعتماد الصورة</button>
+        </div>
+    </div>
+
+    <div id="shareModal" class="modal">
+        <div class="modal-content" style="text-align:center">
+            <h3>مشاركة بطاقة الروابط</h3>
+            <div id="shareUrl" style="background:rgba(0,0,0,0.2); padding:10px; border-radius:10px; margin-bottom:10px; font-size:10px; word-break: break-all; max-height: 100px; overflow-y: auto; border: 1px solid #333; direction: ltr;"></div>
+            <button class="action-btn" onclick="copyAction()">نسخ الرابط الكامل 📋</button>
+            <button onclick="closeModal('shareModal')" style="background:none; border:none; color:gray; width:100%; margin-top:15px; cursor:pointer;">رجوع</button>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        let coreData = JSON.parse(localStorage.getItem('ws_v3_data')) || {
+            user: "72rxb",
+            img: "https://api.dicebear.com/7.x/avataaars/svg?seed=72",
+            isV: false,
+            links: []
+        };
+
+        let tempLinksArray = [...coreData.links];
+        let cropperInst;
+
+        // منع الحروف العربية والرموز في اليوزر
+        function validateUsername(input) {
+            input.value = input.value.replace(/[^a-zA-Z0-9._]/g, '');
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const current = body.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', next);
+            document.getElementById('themeIcon').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        }
+
+        function openModal(id) { 
+            if(id === 'editModal') {
+                tempLinksArray = [...coreData.links];
+                document.getElementById('userInput').value = coreData.user;
+                document.getElementById('verifyIn').checked = coreData.isV;
+                renderTempLinks();
+            }
+            document.getElementById(id).style.display = 'flex'; 
+        }
+
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function addLinkToList() {
+            const url = document.getElementById('urlIn').value;
+            const plat = document.getElementById('platIn').value;
+            if(url.includes('http')) {
+                tempLinksArray.push({ plat, url });
+                document.getElementById('urlIn').value = "";
+                renderTempLinks();
+            } else {
+                showToast('يرجى وضع رابط صحيح يبدأ بـ http');
+            }
+        }
+
+        function removeLink(index) {
+            tempLinksArray.splice(index, 1);
+            renderTempLinks();
+        }
+
+        function renderTempLinks() {
+            const div = document.getElementById('tempLinks');
+            div.innerHTML = '';
+            tempLinksArray.forEach((l, i) => {
+                div.innerHTML += `
+                    <div class="temp-link-item">
+                        <span>${l.plat.toUpperCase()}</span>
+                        <button onclick="removeLink(${i})" style="background:none; border:none; color:red; cursor:pointer;"><i class="fas fa-trash"></i></button>
+                    </div>`;
+            });
+        }
+
+        function startCropper(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                document.getElementById('cropImg').src = ev.target.result;
+                openModal('cropModal');
+                if(cropperInst) cropperInst.destroy();
+                setTimeout(() => {
+                    cropperInst = new Cropper(document.getElementById('cropImg'), { aspectRatio: 1, viewMode: 1 });
+                }, 200);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function finishCrop() {
+            coreData.img = cropperInst.getCroppedCanvas({width: 200, height: 200}).toDataURL('image/jpeg', 0.6);
+            document.getElementById('pImg').src = coreData.img;
+            closeModal('cropModal');
+            showToast('تم حفظ الصورة ✅');
+        }
+
+        function saveAll() {
+            coreData.user = document.getElementById('userInput').value || "user";
+            coreData.isV = document.getElementById('verifyIn').checked;
+            coreData.links = [...tempLinksArray];
+
+            localStorage.setItem('ws_v3_data', JSON.stringify(coreData));
+            renderUI();
+            closeModal('editModal');
+            showToast('تم حفظ جميع البيانات والروابط ✅');
+        }
+
+        function renderUI() {
+            document.getElementById('pUser').innerText = "@" + coreData.user;
+            document.getElementById('pImg').src = coreData.img;
+            document.getElementById('pVerify').style.display = coreData.isV ? 'inline-block' : 'none';
+            
+            const container = document.getElementById('linksContainer');
+            container.innerHTML = "";
+            const icons = { tiktok:'fab fa-tiktok', instagram:'fab fa-instagram', facebook:'fab fa-facebook', youtube:'fab fa-youtube', 'x-twitter':'fab fa-x-twitter', 'link':'fas fa-link' };
+
+            coreData.links.forEach(l => {
+                container.innerHTML += `
+                    <a href="${l.url}" target="_blank" class="link-item">
+                        <i class="${icons[l.plat] || 'fas fa-link'}"></i>
+                        <span class="link-text">تابعني على ${l.plat.toUpperCase()}</span>
+                    </a>`;
+            });
+        }
+
+        function openShare() {
+            const jsonData = JSON.stringify(coreData);
+            const encodedData = btoa(encodeURIComponent(jsonData).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)));
+            const finalLink = window.location.origin + window.location.pathname + "?data=" + encodedData;
+            document.getElementById('shareUrl').innerText = finalLink;
+            openModal('shareModal');
+        }
+
+        function showToast(m) {
+            const t = document.getElementById('toast');
+            t.innerText = m; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2500);
+        }
+
+        function copyAction() {
+            navigator.clipboard.writeText(document.getElementById('shareUrl').innerText);
+            showToast('تم نسخ الرابط! 📋');
+        }
+
+        window.onload = () => {
+            const params = new URLSearchParams(window.location.search);
+            if(params.has('data')) {
+                try {
+                    const decoded = decodeURIComponent(atob(params.get('data')).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+                    coreData = JSON.parse(decoded);
+                    document.body.classList.add('visitor-mode');
+                } catch(e) { console.error("Data error"); }
+            }
+            renderUI();
+        };
+    </script>
+</body>
+</html>
